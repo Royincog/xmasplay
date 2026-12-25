@@ -21,9 +21,16 @@ export default function createScene(host, project, lost) {
   tree.position.set(-0.25, 1.48, -0.2);
   scene.add(tree, new T.HemisphereLight(0xffefe5, 0x8a3046, 0.6));
   const studio = new T.Scene();
-  studio.background = new T.Color('#78616b');
+  studio.background = new T.Color('#65505b');
   const panels = [];
-  [[-4, 1.8, 4, 3, 8, 5], [4, 1, 2, 1.4, 7, 3], [0, 6, -4, 4, 3, 2]].forEach(([x, y, z, w, h, power]) => {
+  // Wide softboxes shape the diffuse fill. Narrow cards give the lacquer
+  // a second, sharper reflection as the branches turn past the light.
+  const softboxes = [
+    [-4, 1.8, 4, 3, 8, 3.2], [4, 1, 2, 1.4, 7, 2], [0, 6, -4, 4, 3, 2],
+    [-4.5, 2.4, 1, 0.52, 6, 12], [3.3, 2.2, 4, 0.65, 6, 10],
+    [-1.8, 5, 3.5, 2.6, 0.9, 9], [4, 4, -3, 2, 4, 5],
+  ];
+  softboxes.forEach(([x, y, z, w, h, power]) => {
     const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(power, power * 0.94, power * 0.85), side: T.DoubleSide }));
     panel.position.set(x, y, z);
     panel.lookAt(0, 2, 0);
@@ -31,13 +38,13 @@ export default function createScene(host, project, lost) {
     panels.push(panel);
   });
   const pmrem = new T.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(studio, 0.04);
+  const environment = pmrem.fromScene(studio, 0);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.8;
+  scene.environmentIntensity = 0.72;
   panels.forEach((panel) => { panel.geometry.dispose(); panel.material.dispose(); });
   pmrem.dispose();
   const light = new T.DirectionalLight(0xffeee0, 2.6);
-  light.position.set(-3.5, 7, 5);
+  light.position.set(-4.5, 7, 4.5);
   light.castShadow = true;
   light.shadow.mapSize.set(1024, 1024);
   light.shadow.radius = 8;
@@ -57,21 +64,27 @@ export default function createScene(host, project, lost) {
     materials.add(m);
     return m;
   }
-  const mint = material('#53bc87');
-  const coral = material('#e1566d');
-  coral.roughness = 0.32;
-  coral.clearcoat = 0.45;
+  function lacquer(color, roughness, coatRoughness) {
+    const finish = material(color);
+    finish.roughness = roughness;
+    finish.clearcoat = 0.92;
+    finish.clearcoatRoughness = coatRoughness;
+    return finish;
+  }
+  const mint = lacquer('#53bc87', 0.24, 0.125);
+  const coral = lacquer('#df5169', 0.22, 0.105);
   coral.envMapIntensity = 1.1;
-  coral.clearcoatRoughness = 0.2;
   const upperCoral = coral.clone();
-  upperCoral.envMapIntensity = 0.78;
+  upperCoral.envMapIntensity = 0.95;
   materials.add(upperCoral);
   const rampMaterial = coral.clone();
   rampMaterial.side = T.DoubleSide;
   materials.add(rampMaterial);
-  const gold = material('#e7b65a', 0.65);
+  const gold = material('#f5bf61', 0.85);
+  gold.roughness = 0.205;
   const cream = material('#fff5e5');
-  const cherry = material('#c8455c');
+  const porcelain = lacquer('#fff5e5', 0.22, 0.125);
+  const cherry = lacquer('#c8455c', 0.17, 0.085);
   const pink = material('#e9778d');
   const dark = material('#492c3b');
   const skin = material('#f4c6a7');
@@ -84,7 +97,7 @@ export default function createScene(host, project, lost) {
     parent.add(obj);
     return obj;
   }
-  const sphere = new T.SphereGeometry(1, 32, 20);
+  const sphere = new T.SphereGeometry(1, 40, 24);
   const ball = (parent, mat, pos, scale) => {
     const obj = mesh(sphere, mat, parent, pos);
     obj.scale.set(...scale);
@@ -103,7 +116,7 @@ export default function createScene(host, project, lost) {
       points.push(new T.Vector2(radius - bevel + Math.cos(angle) * bevel, height / 2 - bevel + Math.sin(angle) * bevel));
     }
     points.push(new T.Vector2(0, height / 2));
-    return new T.LatheGeometry(points, 128);
+    return new T.LatheGeometry(points, 192);
   }
   const set = new T.Group();
   scene.add(set);
@@ -151,7 +164,7 @@ export default function createScene(host, project, lost) {
   shade(0.1, 0.56, -0.15, 4.04, 4.04, 0.9);
   // A rounded bell jar catches the same broad studio highlights as the reference.
   const glass = new T.MeshPhysicalMaterial({
-    color: '#fff5f5', transmission: 1, opacity: 0.11, transparent: true, depthWrite: false, roughness: 0.015, thickness: 0.008, ior: 1.35, metalness: 0, side: T.DoubleSide,
+    color: '#fff5f5', transmission: 1, opacity: 0.26, transparent: true, depthWrite: false, roughness: 0.015, thickness: 0.008, ior: 1.46, metalness: 0, side: T.DoubleSide,
   });
   materials.add(glass);
   const domeProfile = [new T.Vector2(1.1, 0), new T.Vector2(1.1, 1.75)];
@@ -159,11 +172,11 @@ export default function createScene(host, project, lost) {
     const a = ((i / 24) * Math.PI) / 2;
     domeProfile.push(new T.Vector2(Math.cos(a) * 1.1, 1.75 + Math.sin(a) * 1.1));
   }
-  const dome = mesh(new T.LatheGeometry(domeProfile, 64), glass, set, [-0.25, 1.76, -0.2]);
+  const dome = mesh(new T.LatheGeometry(domeProfile, 128), glass, set, [-0.25, 1.76, -0.2]);
   dome.castShadow = false;
   dome.receiveShadow = false;
   const streakCanvas = document.createElement('canvas');
-  streakCanvas.width = 8;
+  streakCanvas.width = 64;
   streakCanvas.height = 128;
   const streak = streakCanvas.getContext('2d');
   const fade = streak.createLinearGradient(0, 0, 0, 128);
@@ -172,14 +185,33 @@ export default function createScene(host, project, lost) {
   fade.addColorStop(0.78, 'white');
   fade.addColorStop(1, 'transparent');
   streak.fillStyle = fade;
-  streak.fillRect(0, 0, 8, 128);
+  streak.fillRect(0, 0, 64, 128);
+  // Feather the sides of the reflected strip, including where it bends over the crown.
+  const edges = streak.createLinearGradient(0, 0, 64, 0);
+  edges.addColorStop(0, 'transparent');
+  edges.addColorStop(0.17, 'white');
+  edges.addColorStop(0.83, 'white');
+  edges.addColorStop(1, 'transparent');
+  streak.globalCompositeOperation = 'destination-in';
+  streak.fillStyle = edges;
+  streak.fillRect(0, 0, 64, 128);
   const streakTexture = new T.CanvasTexture(streakCanvas);
   const glintMaterial = new T.MeshBasicMaterial({
     map: streakTexture, color: '#fff8ed', transparent: true, opacity: 0.48, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   });
   materials.add(glintMaterial);
-  [[-1.08, 0.07], [-0.98, 0.018], [1.22, 0.035]].forEach(([angle, width]) => {
-    const glint = mesh(new T.CylinderGeometry(1.108, 1.108, 1.45, 8, 1, true, angle, width), glintMaterial, set, [-0.25, 2.64, -0.2]);
+  const reflectionProfile = domeProfile.map((point) => point.clone().multiplyScalar(1.004));
+  const lengths = new T.Path(reflectionProfile).getCurveLengths();
+  const total = lengths.at(-1);
+  [[-1.12, 0.12], [-0.94, 0.035], [1, 0.075]].forEach(([angle, width]) => {
+    const strip = new T.LatheGeometry(reflectionProfile, 12, angle, width);
+    // Distance-based UVs prevent the gradient stretching down the straight wall.
+    const { uv } = strip.attributes;
+    for (let i = 0; i < uv.count; i += 1) {
+      const row = i % reflectionProfile.length;
+      uv.setY(i, row ? lengths[row - 1] / total : 0);
+    }
+    const glint = mesh(strip, glintMaterial, set, [-0.25, 1.76, -0.2]);
     glint.castShadow = false;
     glint.receiveShadow = false;
   });
@@ -322,7 +354,7 @@ export default function createScene(host, project, lost) {
     // Sculpt a continuous scalloped skirt so the highlights flow over each lobe.
     const profile = new T.SplineCurve([[0, -0.09], [0.65, -0.11], [0.88, -0.14], [1, -0.04], [1, 0.17],
       [0.86, 0.34], [0.56, 0.54], [0.31, 0.76], [0.14, 0.94], [0.085, 1.01], [0, 1.04]].map(([r, h]) => new T.Vector2(r * radius, h)));
-    const foliage = new T.LatheGeometry(profile.getPoints(rings), 96);
+    const foliage = new T.LatheGeometry(profile.getPoints(rings), 180);
     const vertices = foliage.attributes.position;
     for (let i = 0; i < vertices.count; i += 1) {
       const x = vertices.getX(i);
@@ -358,7 +390,7 @@ export default function createScene(host, project, lost) {
     if (cache.has(id)) return cache.get(id).clone(true);
     const group = new T.Group();
     if (['cherry', 'cream', 'gold'].includes(id)) {
-      ball(group, { cherry, cream, gold }[id], [0, -0.08, 0], [0.16, 0.18, 0.16]);
+      ball(group, { cherry, cream: porcelain, gold }[id], [0, -0.08, 0], [0.16, 0.18, 0.16]);
       mesh(new T.CylinderGeometry(0.045, 0.045, 0.07, 8), gold, group, [0, 0.1, 0]);
     } else if (id === 'star') {
       const shape = new T.Shape();
@@ -391,7 +423,7 @@ export default function createScene(host, project, lost) {
         colors.push(color.r, color.g, color.b);
       }
       tube.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-      const striped = cream.clone();
+      const striped = porcelain.clone();
       striped.color.set(0xffffff);
       striped.vertexColors = true;
       materials.add(striped);
