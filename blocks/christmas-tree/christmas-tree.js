@@ -121,10 +121,31 @@ export default async function decorate(block) {
   const actions = element('div', 'atelier-actions');
   actions.append(remove, undo, reset);
   tray.append(choices, actions);
+  // On phones adjacent tap targets can overlap. Pick the closest branch marker
+  // under the finger, while keyboard activation always uses the focused button.
+  function tappedSlot(event, index) {
+    if (!event.detail || !window.matchMedia('(width < 600px)').matches) return index;
+    const { clientX, clientY } = event;
+    let nearest = index;
+    let distance = Infinity;
+    document.elementsFromPoint(clientX, clientY).forEach((target) => {
+      const i = slotButtons.indexOf(target);
+      if (i < 0 || target.disabled) return;
+      const rect = target.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const d = Math.hypot(clientX - centerX, clientY - centerY);
+      if (d < distance) {
+        distance = d;
+        nearest = i;
+      }
+    });
+    return nearest;
+  }
   Array.from({ length: 25 }).forEach((_, index) => {
-    const slot = button('', () => {
+    const slot = button('', (event) => {
       pauseSpin();
-      if (state.place(index, selected)) {
+      if (state.place(tappedSlot(event, index), selected)) {
         sync();
         live.textContent = selected ? `${ornaments.find(([id]) => id === selected)[1]} placed.` : 'Decoration removed.';
       }

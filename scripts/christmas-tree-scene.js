@@ -17,9 +17,13 @@ export default function createScene(host, project, lost) {
   camera.position.set(0, 3.95, 11);
   camera.lookAt(0, 2.18, 0);
   const tree = new T.Group();
+  // Anchor the tree and its glass cover at the top landing. Only the tree spins.
+  const display = new T.Group();
+  display.position.set(-0.25, 1.76, -0.2);
+  display.add(tree);
   tree.scale.setScalar(0.62);
-  tree.position.set(-0.25, 1.48, -0.2);
-  scene.add(tree, new T.HemisphereLight(0xffefe5, 0x8a3046, 0.6));
+  tree.position.y = -0.28;
+  scene.add(display, new T.HemisphereLight(0xffefe5, 0x8a3046, 0.6));
   const studio = new T.Scene();
   studio.background = new T.Color('#65505b');
   const panels = [];
@@ -145,8 +149,8 @@ export default function createScene(host, project, lost) {
   mesh(roundedDrum(2.2, 0.62), coral, set, [0, 0.25, 0]);
   mesh(roundedDrum(1.7, 0.68), coral, set, [0.1, 0.88, -0.15]);
   mesh(roundedDrum(1.14, 0.63), upperCoral, set, [-0.25, 1.36, -0.2]);
-  mesh(new T.CylinderGeometry(1.13, 1.13, 0.08, 96), gold, set, [-0.25, 1.71, -0.2]);
-  mesh(new T.CylinderGeometry(1.07, 1.07, 0.025, 96), coral, set, [-0.25, 1.76, -0.2]);
+  mesh(new T.CylinderGeometry(1.13, 1.13, 0.08, 96), gold, display, [0, -0.05, 0]);
+  mesh(new T.CylinderGeometry(1.07, 1.07, 0.025, 96), coral, display);
   mesh(new T.CylinderGeometry(0.15, 0.2, 0.65, 40), material('#624337'), tree, [0, 0.8, 0]);
   // Reuse the radial falloff for soft contact under the trunk and tier rims.
   function shade(x, y, z, width, depth, opacity) {
@@ -172,7 +176,7 @@ export default function createScene(host, project, lost) {
     const a = ((i / 24) * Math.PI) / 2;
     domeProfile.push(new T.Vector2(Math.cos(a) * 1.1, 1.75 + Math.sin(a) * 1.1));
   }
-  const dome = mesh(new T.LatheGeometry(domeProfile, 128), glass, set, [-0.25, 1.76, -0.2]);
+  const dome = mesh(new T.LatheGeometry(domeProfile, 128), glass, display);
   dome.castShadow = false;
   dome.receiveShadow = false;
   const streakCanvas = document.createElement('canvas');
@@ -211,11 +215,11 @@ export default function createScene(host, project, lost) {
       const row = i % reflectionProfile.length;
       uv.setY(i, row ? lengths[row - 1] / total : 0);
     }
-    const glint = mesh(strip, glintMaterial, set, [-0.25, 1.76, -0.2]);
+    const glint = mesh(strip, glintMaterial, display);
     glint.castShadow = false;
     glint.receiveShadow = false;
   });
-  mesh(new T.TorusGeometry(1.105, 0.035, 10, 96), gold, set, [-0.25, 1.78, -0.2]).rotation.x = Math.PI / 2;
+  mesh(new T.TorusGeometry(1.105, 0.035, 10, 96), gold, display, [0, 0.02, 0]).rotation.x = Math.PI / 2;
   // Sweep a closed, rounded trough in radial coordinates. A fixed vertical
   // axis keeps both lips level across each turn and the end caps watertight.
   function channel(radius, startAngle, endAngle, top, bottom, rail = false) {
@@ -449,15 +453,17 @@ export default function createScene(host, project, lost) {
   let targetAngle = tree.rotation.y;
   let lastTime = 0;
   let destroyed = false;
+  const treeOrigin = new T.Vector3();
   function render() {
     if (document.hidden || !host.clientWidth || !host.clientHeight) return;
     // Let the topper swivel on its pin as the branches turn.
     if (topper) topper.rotation.y = -tree.rotation.y;
     renderer.render(scene, camera);
     const viewDirection = camera.getWorldDirection(new T.Vector3()).negate();
+    tree.getWorldPosition(treeOrigin);
     project(positions.map((position, index) => {
       const world = tree.localToWorld(position.clone());
-      const outward = world.clone().sub(tree.position);
+      const outward = world.clone().sub(treeOrigin);
       outward.y = 0;
       outward.normalize();
       const visible = index === 24 || outward.dot(viewDirection) > 0.18;
@@ -468,7 +474,16 @@ export default function createScene(host, project, lost) {
   function resize() {
     if (!host.clientWidth || !host.clientHeight) return;
     const aspect = host.clientWidth / host.clientHeight;
-    const height = Math.max(5.65, 5.95 / aspect);
+    const phone = window.matchMedia('(width < 600px)').matches;
+    // Leave clearance for baubles inside the glass and the stair rail beside it.
+    display.scale.setScalar(phone ? 1.13 : 1);
+    display.scale.y = phone ? 1.3 : 1;
+    tree.scale.setScalar(phone ? 0.66 : 0.62);
+    tree.position.y = -0.28 / display.scale.y;
+    const center = phone ? 2.58 : 2.18;
+    camera.position.y = center + 1.77;
+    camera.lookAt(0, center, 0);
+    const height = phone ? Math.max(6.25, 5.7 / aspect) : Math.max(5.65, 5.95 / aspect);
     camera.left = (-height * aspect) / 2;
     camera.right = (height * aspect) / 2;
     camera.top = height / 2;

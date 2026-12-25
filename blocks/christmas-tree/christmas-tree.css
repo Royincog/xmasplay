@@ -68,7 +68,6 @@ body.christmas-game .christmas-tree { background: transparent; }
   .christmas-tree { padding: 16px; border-radius: 20px; }
   .christmas-tree .atelier-tray { padding: 16px; }
   .christmas-tree .atelier-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .christmas-tree .atelier-stage { height: 380px; }
   .christmas-tree .atelier-rotation { gap: 6px; font-size: 10px; }
 }
 
@@ -109,7 +108,16 @@ body.christmas-game .christmas-tree { background: transparent; }
 }
 
 @media (width < 600px) {
-  .christmas-tree .atelier-stage { height: 400px; }
+  body.christmas-game .christmas-tree { overflow: visible; }
+
+  body.christmas-game .christmas-tree .atelier-stage {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    height: clamp(360px, 110vw, 560px);
+  }
+
+  .christmas-tree .atelier-slot { width: 48px; height: 48px; }
+  .christmas-tree .atelier-slot::before { inset: 21px; }
   .christmas-tree .atelier-merry { font-size: 91px; }
   .christmas-tree .atelier-christmas { font-size: 52px; letter-spacing: -2px; }
 }
