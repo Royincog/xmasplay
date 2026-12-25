@@ -1,5 +1,5 @@
 .christmas-tree { --cream: #fff5e5; --plum: #492c3b; color: var(--plum); border-radius: 28px; padding: 40px; display: grid; overflow: hidden; font-family: roboto, sans-serif; position: relative; background: #e37a83; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 12px 0; }
-body.christmas-game .christmas-tree { background: transparent; }
+body.christmas-game .christmas-tree { background: transparent; overflow: visible; }
 .christmas-tree [hidden] { display: none !important; }
 .christmas-tree .atelier-intro { grid-column: 1; container-type: inline-size; }
 .christmas-tree .atelier-eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; }
@@ -57,11 +57,16 @@ body.christmas-game .christmas-tree { background: transparent; }
 .christmas-tree .atelier-sparkle { display: block; color: #93600e; font-size: 50px; }
 .christmas-tree.is-celebrating .atelier-stage::after { content: '✧ · ✦ · ✧'; position: absolute; inset: 10% 0; text-align: center; color: var(--cream); font-size: 65px; pointer-events: none; animation: atelier-sparkle 1.6s ease-out 2; }
 .christmas-tree .atelier-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.christmas-tree .atelier-snowfall { display: none; }
+body.christmas-game .christmas-tree .atelier-snowfall { display: block; position: fixed; z-index: 8; inset: 0; overflow: hidden; pointer-events: none; }
+.christmas-tree .atelier-snowflake { position: absolute; top: -24px; left: var(--snow-x); color: #fff0d9; font: 600 var(--snow-size)/1 Georgia, serif; opacity: var(--snow-opacity); text-shadow: 0 1px 5px #8e42564a; animation: atelier-snowfall var(--snow-duration) var(--snow-delay) linear infinite; will-change: transform; }
 .christmas-tree .atelier-dialog { color: var(--plum); background: var(--cream); border: 0; border-radius: 24px; max-width: min(400px, 80vw); padding: 28px; }
 .christmas-tree .atelier-dialog::backdrop { background: #492c3b70; }
 .christmas-tree .atelier-dialog button { margin: 4px; }
 
 @keyframes atelier-sparkle { 0% { opacity: 0; transform: translateY(30px) scale(0.8); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px) scale(1.1); } }
+
+@keyframes atelier-snowfall { from { transform: translate3d(0, -3vh, 0) rotate(0deg); } to { transform: translate3d(var(--snow-drift), 108vh, 0) rotate(230deg); } }
 
 @media (width < 900px) {
   .christmas-tree { padding: 24px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
@@ -83,6 +88,7 @@ body.christmas-game .christmas-tree { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .christmas-tree.is-celebrating .atelier-stage::after { animation: none; }
   .christmas-tree .atelier-slot::before { transition: none; }
+  .christmas-tree .atelier-snowfall { display: none !important; }
 }
 
 @media (width < 900px) {
@@ -123,8 +129,6 @@ body.christmas-game .christmas-tree { background: transparent; }
 }
 
 @media (width < 600px) {
-  body.christmas-game .christmas-tree { overflow: visible; }
-
   body.christmas-game .christmas-tree .atelier-stage {
     width: 100vw;
     margin-inline: calc(50% - 50vw);

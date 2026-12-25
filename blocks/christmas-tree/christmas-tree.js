@@ -43,6 +43,21 @@ export default async function decorate(block) {
   status.setAttribute('role', 'status');
   const live = element('p', 'atelier-live');
   live.setAttribute('aria-live', 'polite');
+  const snowfall = element('div', 'atelier-snowfall');
+  snowfall.setAttribute('aria-hidden', 'true');
+  if (!motion.matches && document.body.classList.contains('christmas-game')) {
+    const flakes = ['·', '✧', '❄', '✦', '·', '✧'];
+    Array.from({ length: 24 }).forEach((_, index) => {
+      const flake = element('span', 'atelier-snowflake', flakes[index % flakes.length]);
+      flake.style.setProperty('--snow-x', `${(index * 47 + 6) % 100}%`);
+      flake.style.setProperty('--snow-delay', `${-((index * 1.73) % 19)}s`);
+      flake.style.setProperty('--snow-duration', `${15 + ((index * 7) % 13)}s`);
+      flake.style.setProperty('--snow-size', `${9 + ((index * 5) % 10)}px`);
+      flake.style.setProperty('--snow-drift', `${(index % 2 ? 1 : -1) * (18 + ((index * 11) % 42))}px`);
+      flake.style.setProperty('--snow-opacity', `${0.38 + ((index * 13) % 34) / 100}`);
+      snowfall.append(flake);
+    });
+  }
   const slotButtons = [];
   const rotateLeft = button('↶', () => { pauseSpin(); scene?.rotate(-Math.PI / 4); });
   const rotateRight = button('↷', () => { pauseSpin(); scene?.rotate(Math.PI / 4); });
@@ -178,7 +193,7 @@ export default async function decorate(block) {
   retry.hidden = true;
   const sceneArea = element('div', 'atelier-scene-area');
   sceneArea.append(stage, status, retry, rotation, finish, celebration);
-  block.replaceChildren(intro, tray, sceneArea, live, dialog);
+  block.replaceChildren(intro, tray, sceneArea, live, dialog, snowfall);
   if (fallback) { fallback.hidden = true; stage.append(fallback); }
   function unavailable() {
     ready = false;
