@@ -1,11 +1,20 @@
 .christmas-tree { --cream: #fff5e5; --plum: #492c3b; color: var(--plum); border-radius: 28px; padding: 40px; display: grid; overflow: hidden; font-family: roboto, sans-serif; position: relative; background: #e37a83; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 12px 0; }
 body.christmas-game .christmas-tree { background: transparent; }
 .christmas-tree [hidden] { display: none !important; }
-.christmas-tree .atelier-intro { grid-column: 1; }
+.christmas-tree .atelier-intro { grid-column: 1; container-type: inline-size; }
 .christmas-tree .atelier-eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; }
 
-.christmas-tree h1, .christmas-tree h2 { font-size: clamp(42px, 5vw, 72px); line-height: 1.02; color: var(--cream); margin: 28px 0 20px; font-family: atelier-bodoni, Didot, Georgia, serif; font-weight: 400; letter-spacing: -4px; }
-.christmas-tree .atelier-copy { font-size: 16px; max-width: 32ch; line-height: 1.6; }
+.christmas-tree h1, .christmas-tree h2 { font-size: clamp(42px, 5vw, 72px); line-height: 1.02; color: var(--cream); margin: 28px 0 20px; font-family: atelier-bodoni, Didot, Georgia, serif; font-weight: 750; letter-spacing: -4px; }
+
+.christmas-tree .atelier-copy {
+  color: var(--cream);
+  font-size: clamp(16px, 1.35vw, 19px);
+  font-weight: 700;
+  max-width: 18em;
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: 0 1px 3px #792b4259;
+}
 .christmas-tree h3 { font: 400 25px/1.2 Georgia, serif; margin: 0 0 8px; }
 .christmas-tree .atelier-tray { grid-column: 1; border-radius: 24px; box-shadow: 0 12px 30px #71344718; background: #fff5e5f2; padding: 20px; max-width: 400px; }
 .christmas-tree .atelier-tray p { font-size: 13px; margin: 0 0 20px; }
@@ -90,8 +99,14 @@ body.christmas-game .christmas-tree { background: transparent; }
 
 
 
-.christmas-tree .atelier-merry { display: block; font-size: clamp(90px, 11vw, 154px); line-height: 0.9; }
-.christmas-tree .atelier-christmas { display: block; font-size: clamp(52px, 6vw, 86px); line-height: 1.15; letter-spacing: -3px; }
+.christmas-tree .atelier-merry,
+.christmas-tree .atelier-christmas {
+  /* Bodoni's hairlines stay thin even at heavier variable font weights. */
+  -webkit-text-stroke: max(1px, 0.014em) currentcolor;
+}
+
+.christmas-tree .atelier-merry { display: block; font-size: min(32cqi, 154px); line-height: 0.9; }
+.christmas-tree .atelier-christmas { display: block; font-size: min(19cqi, 90px); line-height: 1.15; letter-spacing: -3px; }
 
 
 
@@ -103,8 +118,8 @@ body.christmas-game .christmas-tree { background: transparent; }
   .christmas-tree h1, .christmas-tree h2 { max-width: none; }
   .christmas-tree .atelier-stage { height: 540px; }
   .christmas-tree .atelier-tray { max-width: none; }
-  .christmas-tree .atelier-merry { font-size: 120px; }
-  .christmas-tree .atelier-christmas { font-size: 72px; }
+  .christmas-tree .atelier-merry { font-size: min(32cqi, 120px); }
+  .christmas-tree .atelier-christmas { font-size: min(19cqi, 76px); }
 }
 
 @media (width < 600px) {
@@ -118,6 +133,6 @@ body.christmas-game .christmas-tree { background: transparent; }
 
   .christmas-tree .atelier-slot { width: 48px; height: 48px; }
   .christmas-tree .atelier-slot::before { inset: 21px; }
-  .christmas-tree .atelier-merry { font-size: 91px; }
-  .christmas-tree .atelier-christmas { font-size: 52px; letter-spacing: -2px; }
+  .christmas-tree .atelier-merry { font-size: min(32cqi, 91px); letter-spacing: -3px; }
+  .christmas-tree .atelier-christmas { font-size: min(19cqi, 56px); letter-spacing: -2px; }
 }
