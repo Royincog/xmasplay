@@ -18,7 +18,7 @@ function playWelcomeBells(block) {
   const interactions = new AbortController();
 
   async function playOnce(event) {
-    interactions.abort();
+    if (event) interactions.abort();
     try {
       await bells.play();
     } catch (error) {
