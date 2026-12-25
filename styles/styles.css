@@ -316,6 +316,28 @@ main > .section:first-of-type {
   }
 }
 
+/* Standalone game pages keep the usual section width and block padding. */
+body.christmas-game {
+  --background-color: #e37a83;
+}
+
+body.christmas-game > header,
+body.christmas-game > footer {
+  display: none;
+}
+
+body.christmas-game main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.christmas-game main > .section {
+  margin: 0;
+}
+
 /* section metadata */
 main .section.light,
 main .section.highlight {
