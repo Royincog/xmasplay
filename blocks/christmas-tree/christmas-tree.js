@@ -13,6 +13,30 @@ function button(text, action, className = '') {
   node.addEventListener('click', action);
   return node;
 }
+function playWelcomeBells(block) {
+  const bells = new Audio('/blocks/christmas-tree/sleigh-bells.mp3');
+  const interactions = new AbortController();
+
+  async function playOnce(event) {
+    interactions.abort();
+    try {
+      await bells.play();
+    } catch (error) {
+      // Retry blocked autoplay once, during the first player interaction.
+      if (event || error.name !== 'NotAllowedError') return;
+      const { signal } = interactions;
+      block.addEventListener('click', playOnce, { signal });
+      block.addEventListener('keydown', playOnce, { signal });
+    }
+  }
+
+  playOnce();
+  return () => {
+    interactions.abort();
+    bells.pause();
+  };
+}
+
 export default async function decorate(block) {
   const heading = block.querySelector('h1,h2,h3')?.cloneNode(true)
     || element('h2', '', 'Make a little Christmas magic.');
@@ -250,9 +274,11 @@ export default async function decorate(block) {
     }
   });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => stage.addEventListener(type, () => { start = null; }));
+  const stopBells = document.body.classList.contains('christmas-game') && playWelcomeBells(block);
   const observer = new MutationObserver(() => {
     if (!block.isConnected) {
       disposed = true;
+      if (stopBells) stopBells();
       motion.removeEventListener('change', onMotion);
       scene?.dispose();
       observer.disconnect();
