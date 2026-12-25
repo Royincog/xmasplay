@@ -14,11 +14,11 @@ export default function createScene(host, project, lost) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 50);
-  camera.position.set(2.8, 4.7, 11);
-  camera.lookAt(0, 2.05, 0);
+  camera.position.set(0, 3.95, 11);
+  camera.lookAt(0, 2.18, 0);
   const tree = new T.Group();
-  tree.scale.setScalar(0.65);
-  tree.position.set(-0.25, 1.42, -0.2);
+  tree.scale.setScalar(0.62);
+  tree.position.set(-0.25, 1.48, -0.2);
   scene.add(tree, new T.HemisphereLight(0xffefe5, 0x8a3046, 0.6));
   const studio = new T.Scene();
   studio.background = new T.Color('#78616b');
@@ -40,12 +40,12 @@ export default function createScene(host, project, lost) {
   light.position.set(-3.5, 7, 5);
   light.castShadow = true;
   light.shadow.mapSize.set(1024, 1024);
-  light.shadow.radius = 12;
+  light.shadow.radius = 8;
   light.shadow.blurSamples = 16;
   Object.assign(light.shadow.camera, {
     left: -4, right: 4, top: 6, bottom: -3, near: 0.1, far: 20,
   });
-  light.shadow.normalBias = 0.035;
+  light.shadow.normalBias = 0.015;
   light.shadow.bias = -0.0003;
   scene.add(light);
   const geometries = new Set();
@@ -84,26 +84,26 @@ export default function createScene(host, project, lost) {
     parent.add(obj);
     return obj;
   }
-  const sphere = new T.SphereGeometry(1, 20, 14);
+  const sphere = new T.SphereGeometry(1, 32, 20);
   const ball = (parent, mat, pos, scale) => {
     const obj = mesh(sphere, mat, parent, pos);
     obj.scale.set(...scale);
     return obj;
   };
   function roundedDrum(radius, height) {
-    const bevel = 0.055;
+    const bevel = 0.038;
     const points = [new T.Vector2(0, -height / 2), new T.Vector2(radius - bevel, -height / 2)];
-    for (let i = 0; i <= 8; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       const angle = ((i / 8) * Math.PI) / 2;
       points.push(new T.Vector2(radius - bevel + Math.sin(angle) * bevel, -height / 2 + bevel - Math.cos(angle) * bevel));
     }
     points.push(new T.Vector2(radius, height / 2 - bevel));
-    for (let i = 0; i <= 8; i += 1) {
+    for (let i = 1; i <= 8; i += 1) {
       const angle = ((i / 8) * Math.PI) / 2;
       points.push(new T.Vector2(radius - bevel + Math.cos(angle) * bevel, height / 2 - bevel + Math.sin(angle) * bevel));
     }
     points.push(new T.Vector2(0, height / 2));
-    return new T.LatheGeometry(points, 96);
+    return new T.LatheGeometry(points, 128);
   }
   const set = new T.Group();
   scene.add(set);
@@ -125,7 +125,7 @@ export default function createScene(host, project, lost) {
   const contactTexture = new T.CanvasTexture(contactCanvas);
   const contactMaterial = new T.MeshBasicMaterial({ map: contactTexture, transparent: true, depthWrite: false });
   materials.add(contactMaterial);
-  const contact = mesh(new T.PlaneGeometry(5.6, 5.6), contactMaterial, set, [0.2, -0.065, 0.1]);
+  const contact = mesh(new T.PlaneGeometry(6, 6), contactMaterial, set, [0, -0.065, 0]);
   contact.rotation.x = -Math.PI / 2;
   contact.castShadow = false;
   contact.receiveShadow = false;
@@ -134,10 +134,24 @@ export default function createScene(host, project, lost) {
   mesh(roundedDrum(1.14, 0.63), upperCoral, set, [-0.25, 1.36, -0.2]);
   mesh(new T.CylinderGeometry(1.13, 1.13, 0.08, 96), gold, set, [-0.25, 1.71, -0.2]);
   mesh(new T.CylinderGeometry(1.07, 1.07, 0.025, 96), coral, set, [-0.25, 1.76, -0.2]);
-  mesh(new T.CylinderGeometry(0.15, 0.2, 0.65, 16), material('#624337'), tree, [0, 0.8, 0]);
+  mesh(new T.CylinderGeometry(0.15, 0.2, 0.65, 40), material('#624337'), tree, [0, 0.8, 0]);
+  // Reuse the radial falloff for soft contact under the trunk and tier rims.
+  function shade(x, y, z, width, depth, opacity) {
+    const mat = contactMaterial.clone();
+    mat.opacity = opacity;
+    materials.add(mat);
+    const patch = mesh(contact.geometry, mat, set, [x, y + 0.004, z]);
+    patch.scale.set(width / 6, depth / 6, 1);
+    patch.rotation.x = -Math.PI / 2;
+    patch.castShadow = false;
+    patch.receiveShadow = false;
+  }
+  shade(-0.25, 1.773, -0.2, 1.15, 1.15, 0.95);
+  shade(-0.25, 1.22, -0.2, 2.95, 2.95, 0.9);
+  shade(0.1, 0.56, -0.15, 4.04, 4.04, 0.9);
   // A rounded bell jar catches the same broad studio highlights as the reference.
   const glass = new T.MeshPhysicalMaterial({
-    color: '#fff5f5', transmission: 1, opacity: 0.18, transparent: true, roughness: 0.015, thickness: 0.008, ior: 1.35, metalness: 0, side: T.DoubleSide,
+    color: '#fff5f5', transmission: 1, opacity: 0.11, transparent: true, depthWrite: false, roughness: 0.015, thickness: 0.008, ior: 1.35, metalness: 0, side: T.DoubleSide,
   });
   materials.add(glass);
   const domeProfile = [new T.Vector2(1.1, 0), new T.Vector2(1.1, 1.75)];
@@ -148,60 +162,98 @@ export default function createScene(host, project, lost) {
   const dome = mesh(new T.LatheGeometry(domeProfile, 64), glass, set, [-0.25, 1.76, -0.2]);
   dome.castShadow = false;
   dome.receiveShadow = false;
+  const streakCanvas = document.createElement('canvas');
+  streakCanvas.width = 8;
+  streakCanvas.height = 128;
+  const streak = streakCanvas.getContext('2d');
+  const fade = streak.createLinearGradient(0, 0, 0, 128);
+  fade.addColorStop(0, 'transparent');
+  fade.addColorStop(0.18, 'white');
+  fade.addColorStop(0.78, 'white');
+  fade.addColorStop(1, 'transparent');
+  streak.fillStyle = fade;
+  streak.fillRect(0, 0, 8, 128);
+  const streakTexture = new T.CanvasTexture(streakCanvas);
   const glintMaterial = new T.MeshBasicMaterial({
-    color: '#fff8ed', transparent: true, opacity: 0.48, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+    map: streakTexture, color: '#fff8ed', transparent: true, opacity: 0.48, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   });
   materials.add(glintMaterial);
-  [[-1.08, 0.045], [-0.98, 0.018], [1.22, 0.025]].forEach(([angle, width]) => {
+  [[-1.08, 0.07], [-0.98, 0.018], [1.22, 0.035]].forEach(([angle, width]) => {
     const glint = mesh(new T.CylinderGeometry(1.108, 1.108, 1.45, 8, 1, true, angle, width), glintMaterial, set, [-0.25, 2.64, -0.2]);
     glint.castShadow = false;
     glint.receiveShadow = false;
   });
   mesh(new T.TorusGeometry(1.105, 0.035, 10, 96), gold, set, [-0.25, 1.78, -0.2]).rotation.x = Math.PI / 2;
-  // Explicit radial channel: its floor stays horizontal across the width,
-  // unlike an extruded ribbon whose Frenet frame twists along the spiral.
+  // Sweep a closed, rounded trough in radial coordinates. A fixed vertical
+  // axis keeps both lips level across each turn and the end caps watertight.
   function channel(radius, startAngle, endAngle, top, bottom, rail = false) {
-    const profile = [[-0.25, 0.16], [-0.25, 0.055], [-0.235, 0.025], [-0.21, 0],
-      [0.21, 0], [0.235, 0.025], [0.25, 0.055], [0.25, 0.16]];
+    const profile = [[-0.25, 0.015], [-0.25, 0.14], [-0.24, 0.16], [-0.215, 0.16],
+      [-0.205, 0.14], [-0.205, 0.07], [-0.19, 0.04], [-0.16, 0.03],
+      [0.16, 0.03], [0.19, 0.04], [0.205, 0.07], [0.205, 0.14],
+      [0.215, 0.16], [0.24, 0.16], [0.25, 0.14], [0.25, 0.015],
+      [0.235, -0.015], [0.21, -0.025], [-0.21, -0.025], [-0.235, -0.015]];
     const vertices = [];
     const indices = [];
     const railPoints = [];
-    const segments = 100;
+    const segments = 96;
+    const stride = profile.length;
+    // Taper the lips down to the landing so the slide has a walkable exit.
+    const lip = (t) => 1 - T.MathUtils.smoothstep(t, 0.9, 1);
     for (let i = 0; i <= segments; i += 1) {
       const t = i / segments;
       const angle = T.MathUtils.lerp(startAngle, endAngle, t);
       const y = T.MathUtils.lerp(top, bottom, t);
-      profile.forEach(([offset, h]) => vertices.push(Math.sin(angle) * (radius + offset), y + h, Math.cos(angle) * (radius + offset)));
-      railPoints.push(new T.Vector3(Math.sin(angle) * (radius + 0.25), y + 0.3, Math.cos(angle) * (radius + 0.25)));
-      if (i < segments) {
-        for (let j = 0; j < profile.length - 1; j += 1) {
-          const a = i * profile.length + j;
-          const b = a + profile.length;
-          indices.push(a, b, a + 1, b, b + 1, a + 1);
+      profile.forEach(([offset, h], j) => {
+        const height = h > 0.03 ? 0.03 + (h - 0.03) * lip(t) : h;
+        vertices.push(Math.sin(angle) * (radius + offset), y + height, Math.cos(angle) * (radius + offset));
+        if (i < segments) {
+          const a = i * stride + j;
+          const b = i * stride + ((j + 1) % stride);
+          indices.push(a, b, a + stride, b, b + stride, a + stride);
         }
-      }
+      });
+      const railHeight = y + 0.18 + 0.13 * lip(t);
+      railPoints.push(new T.Vector3(Math.sin(angle) * (radius + 0.23), railHeight, Math.cos(angle) * (radius + 0.23)));
     }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     mesh(geometry, rampMaterial, set);
+
+    [[startAngle, top], [endAngle, bottom]].forEach(([angle, height]) => {
+      const outline = profile.map(([x, y]) => new T.Vector2(x, angle === endAngle ? Math.min(y, 0.03) : y));
+      const cap = new T.ShapeGeometry(new T.Shape(outline));
+      mesh(cap, rampMaterial, set, [radius * Math.sin(angle), height, radius * Math.cos(angle)]).rotation.y = angle - Math.PI / 2;
+    });
     if (rail) {
-      mesh(new T.TubeGeometry(new T.CatmullRomCurve3(railPoints), segments, 0.014, 8, false), gold, set);
-      [0, 35, 70, 100].forEach((index) => {
+      mesh(new T.TubeGeometry(new T.CatmullRomCurve3(railPoints), segments, 0.016, 10, false), gold, set);
+      [0, 24, 48, 72, 96].forEach((index) => {
         const point = railPoints[index];
         mesh(new T.CylinderGeometry(0.012, 0.012, 0.16, 8), gold, set, [point.x, point.y - 0.08, point.z]);
       });
     }
   }
-  channel(1.92, -2.05, 1.38, 1.48, 0.7, true);
-  channel(2.36, -1.9, 0.45, 0.55, -0.015);
-  for (let i = 0; i < 8; i += 1) {
-    const height = (i + 1) * 0.14;
-    mesh(new T.BoxGeometry(0.43, height, 0.19), coral, set, [1.35, 0.56 + height / 2, 0.97 - i * 0.18]);
+  channel(1.95, -2.65, -0.59, 1.35, 0.535, true);
+  channel(2.39, -2.05, 0.05, 0.53, -0.045);
+  // The lower landing is on the middle drum; each tread rises to the glass base.
+  const steps = 7;
+  const tread = 0.155;
+  const rise = (1.675 - 1.22) / steps;
+  const stair = new T.Group();
+  set.add(stair);
+  stair.position.set(1.22, 1.22, 0.95);
+  stair.rotation.y = -0.22;
+  for (let i = 0; i < steps; i += 1) {
+    const height = (i + 1) * rise;
+    mesh(new T.BoxGeometry(0.43, height, tread), coral, stair, [0, height / 2, -i * tread]);
   }
-  const stairRail = [new T.Vector3(1.58, 0.85, 1.08), new T.Vector3(1.58, 2, -0.45)];
-  mesh(new T.TubeGeometry(new T.LineCurve3(...stairRail), 1, 0.014, 8, false), gold, set);
+  const railStart = new T.Vector3(0.215, 0.29, 0.06);
+  const railEnd = new T.Vector3(0.215, 0.29 + (steps - 1) * rise, -(steps - 1) * tread);
+  mesh(new T.TubeGeometry(new T.LineCurve3(railStart, railEnd), 1, 0.015, 10, false), gold, stair);
+  [railStart, railEnd].forEach((point) => {
+    mesh(new T.CylinderGeometry(0.014, 0.014, 0.23, 10), gold, stair, [point.x, point.y - 0.115, point.z]);
+  });
   function santa(parent, x, z, size, angle) {
     const figure = new T.Group();
     parent.add(figure);
@@ -224,11 +276,11 @@ export default function createScene(host, project, lost) {
     ball(figure, cream, [0.03, 1.22, 0], [0.07, 0.07, 0.07]);
     return figure;
   }
-  const helper = santa(set, 1.35, -0.36, 0.85, -0.3);
-  helper.position.y = 1.69;
-  const leftHelper = santa(set, -2, 1.3, 0.72, 0.2);
-  leftHelper.position.y = 0.34;
-  santa(set, 0.35, 2.1, 0.7, -0.2);
+  const helper = santa(set, 1.43, -0.12, 0.73, -0.3);
+  helper.position.y = 1.68;
+  const leftHelper = santa(set, -2.38, 1.67, 0.77, 0.25);
+  leftHelper.position.y = -0.055;
+  santa(set, 0.46, 1.91, 0.72, -0.2);
   function cottonCandy(x, z, color) {
     const candy = new T.Group();
     set.add(candy);
@@ -239,8 +291,8 @@ export default function createScene(host, project, lost) {
       ball(candy, color, pos, [0.19, 0.23, 0.17]);
     });
   }
-  cottonCandy(-1.45, -0.3, pink);
-  cottonCandy(1.85, 0.3, cream);
+  cottonCandy(-1.36, -0.45, pink);
+  cottonCandy(1.89, -0.64, cream);
   function present(x, z, size, mat) {
     const group = new T.Group();
     set.add(group);
@@ -254,25 +306,51 @@ export default function createScene(host, project, lost) {
       loop.rotation.y = sign * 0.4;
     });
   }
-  present(-0.65, 1.75, 0.5, mint);
-  present(1.55, 1.25, 0.4, cream);
-  present(-2.15, 0.9, 0.32, pink);
+  present(-0.61, 1.83, 0.38, mint);
+  present(1.45, 1.26, 0.32, cream);
+  present(-2.08, 2.4, 0.32, pink);
+  shade(-2.38, -0.06, 1.67, 0.82, 0.58, 0.9);
+  shade(0.46, 0.56, 1.91, 0.72, 0.5, 0.95);
+  shade(-1.58, -0.06, 2.5, 0.67, 0.67, 1);
+  shade(0.92, -0.06, 2.39, 0.67, 0.67, 1);
   const positions = [];
+  const rings = 40;
+  const ringStride = rings + 1;
   for (let tier = 0; tier < 4; tier += 1) {
     const radius = 1.22 - tier * 0.25;
-    const y = 1.12 + tier * 0.68;
-    const points = [[0, 0], [radius * 0.8, 0], [radius, 0.12], [radius, 0.25], [radius * 0.72, 0.46], [radius * 0.46, 0.65], [radius * 0.25, 0.84], [0.05, 1.04], [0, 1.06]];
-    mesh(new T.LatheGeometry(points.map(([x, h]) => new T.Vector2(x, h)), 40), mint, tree, [0, y, 0]);
-    for (let j = 0; j < 9; j += 1) {
-      const angle = (j / 9) * Math.PI * 2;
-      ball(tree, mint, [Math.sin(angle) * radius * 0.78, y + 0.09, Math.cos(angle) * radius * 0.78], [radius * 0.34, 0.3, radius * 0.34]);
+    const y = 0.94 + tier * 0.73;
+    // Sculpt a continuous scalloped skirt so the highlights flow over each lobe.
+    const profile = new T.SplineCurve([[0, -0.09], [0.65, -0.11], [0.88, -0.14], [1, -0.04], [1, 0.17],
+      [0.86, 0.34], [0.56, 0.54], [0.31, 0.76], [0.14, 0.94], [0.085, 1.01], [0, 1.04]].map(([r, h]) => new T.Vector2(r * radius, h)));
+    const foliage = new T.LatheGeometry(profile.getPoints(rings), 96);
+    const vertices = foliage.attributes.position;
+    for (let i = 0; i < vertices.count; i += 1) {
+      const x = vertices.getX(i);
+      const z = vertices.getZ(i);
+      const h = vertices.getY(i);
+      const lobe = Math.cos(Math.atan2(x, z) * 9 + tier * 0.6);
+      const weight = Math.exp(-(((h - 0.03) / 0.26) ** 2)) * Math.min(1, Math.hypot(x, z) / radius);
+      const scale = 1 + 0.09 * weight * lobe;
+      vertices.setXYZ(i, x * scale, h - 0.095 * weight * lobe, z * scale);
     }
+    foliage.computeVertexNormals();
+    // Average the duplicate normals along the lathe seam before rotating the tree.
+    const normals = foliage.attributes.normal;
+    for (let i = 0; i <= rings; i += 1) {
+      const last = vertices.count - ringStride + i;
+      const normal = new T.Vector3().fromBufferAttribute(normals, i).add(new T.Vector3().fromBufferAttribute(normals, last)).normalize();
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+      normals.setXYZ(last, normal.x, normal.y, normal.z);
+    }
+    mesh(foliage, mint, tree, [0, y, 0]);
     for (let j = 0; j < 6; j += 1) {
       const angle = (j / 6) * Math.PI * 2 + (tier % 2) * 0.25;
-      positions.push(new T.Vector3(Math.sin(angle) * (radius + 0.06), y + 0.27, Math.cos(angle) * (radius + 0.06)));
+      const reach = radius * 0.97 + 0.04;
+      positions.push(new T.Vector3(Math.sin(angle) * reach, y + 0.24, Math.cos(angle) * reach));
     }
   }
   positions.push(new T.Vector3(0, 4.27, 0));
+  let topper;
   const decorations = new T.Group();
   tree.add(decorations);
   const cache = new Map();
@@ -292,7 +370,7 @@ export default function createScene(host, project, lost) {
       }
       shape.closePath();
       mesh(new T.ExtrudeGeometry(shape, {
-        depth: 0.07, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2, steps: 1,
+        depth: 0.08, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.035, bevelSegments: 5, steps: 1,
       }), gold, group);
     } else if (id === 'bow') {
       [-1, 1].forEach((sign) => {
@@ -303,13 +381,27 @@ export default function createScene(host, project, lost) {
     } else {
       const points = [new T.Vector3(0.08, -0.25, 0), new T.Vector3(0.08, 0.17, 0), new T.Vector3(0, 0.24, 0), new T.Vector3(-0.09, 0.17, 0), new T.Vector3(-0.09, 0.08, 0)];
       const curve = new T.CatmullRomCurve3(points);
-      mesh(new T.TubeGeometry(curve, 32, 0.045, 8, false), cream, group);
-      for (let i = 0; i < 9; i += 1) ball(group, cherry, curve.getPoint(i / 9).toArray(), [0.048, 0.025, 0.048]);
+      // Wind a continuous red stripe around the hook without intersecting beads.
+      const tube = new T.TubeGeometry(curve, 72, 0.046, 16, false);
+      const { uv } = tube.attributes;
+      const colors = [];
+      for (let i = 0; i < uv.count; i += 1) {
+        const phase = uv.getX(i) * 6 + uv.getY(i);
+        const color = Math.cos(phase * Math.PI * 2) > 0 ? cream.color : cherry.color;
+        colors.push(color.r, color.g, color.b);
+      }
+      tube.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+      const striped = cream.clone();
+      striped.color.set(0xffffff);
+      striped.vertexColors = true;
+      materials.add(striped);
+      mesh(tube, striped, group);
+      [0, 1].forEach((t) => ball(group, cream, curve.getPointAt(t).toArray(), [0.046, 0.046, 0.046]));
     }
     cache.set(id, group);
     return group.clone(true);
   }
-  [['candy', -1.35, 1.85, 1.8], ['candy', 1.8, 0.8, 2], ['gold', -2.15, 0.9, 1.7], ['cherry', 1.25, 1.9, 1.5]].forEach(([id, x, z, size]) => {
+  [['candy', -1.19, 1.55, 1.15], ['candy', 2.23, 1.23, 1.6], ['gold', -1.58, 2.5, 1.4], ['cherry', 0.92, 2.39, 1.4]].forEach(([id, x, z, size]) => {
     const sweet = ornament(id);
     sweet.position.set(x, 0.63, z);
     sweet.scale.setScalar(size);
@@ -327,13 +419,16 @@ export default function createScene(host, project, lost) {
   let destroyed = false;
   function render() {
     if (document.hidden || !host.clientWidth || !host.clientHeight) return;
+    // Let the topper swivel on its pin as the branches turn.
+    if (topper) topper.rotation.y = -tree.rotation.y;
     renderer.render(scene, camera);
+    const viewDirection = camera.getWorldDirection(new T.Vector3()).negate();
     project(positions.map((position, index) => {
       const world = tree.localToWorld(position.clone());
       const outward = world.clone().sub(tree.position);
       outward.y = 0;
-      const toCamera = camera.position.clone().sub(world);
-      const visible = index === 24 || outward.dot(toCamera) > 0.6;
+      outward.normalize();
+      const visible = index === 24 || outward.dot(viewDirection) > 0.18;
       const point = world.project(camera);
       return { x: ((point.x + 1) * host.clientWidth) / 2, y: ((1 - point.y) * host.clientHeight) / 2, visible };
     }));
@@ -341,7 +436,7 @@ export default function createScene(host, project, lost) {
   function resize() {
     if (!host.clientWidth || !host.clientHeight) return;
     const aspect = host.clientWidth / host.clientHeight;
-    const height = Math.max(5.25, 5.2 / aspect);
+    const height = Math.max(5.65, 5.95 / aspect);
     camera.left = (-height * aspect) / 2;
     camera.right = (height * aspect) / 2;
     camera.top = height / 2;
@@ -384,11 +479,13 @@ export default function createScene(host, project, lost) {
     spin(value) { spinning = value && !reducedMotion.matches; targetAngle = tree.rotation.y; wake(); },
     update(slots) {
       decorations.clear();
+      topper = null;
       slots.forEach((id, index) => {
         if (!id) return;
         const obj = ornament(id);
         obj.position.copy(positions[index]);
-        if (index !== 24) obj.rotation.y = Math.atan2(obj.position.x, obj.position.z);
+        if (index === 24) topper = obj;
+        else obj.rotation.y = Math.atan2(obj.position.x, obj.position.z);
         decorations.add(obj);
       });
       render();
@@ -402,6 +499,7 @@ export default function createScene(host, project, lost) {
       renderer.domElement.removeEventListener('webglcontextlost', onLost);
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
+      streakTexture.dispose();
       contactTexture.dispose();
       environment.dispose();
       light.shadow.dispose();
