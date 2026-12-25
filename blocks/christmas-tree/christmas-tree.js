@@ -55,7 +55,7 @@ export default async function decorate(block) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let spinning = !motion.matches;
   const intro = element('div', 'atelier-intro');
-  intro.append(element('p', 'atelier-eyebrow', 'CHRISTMAS ATELIER · MADE BY YOU'), heading, element('p', 'atelier-copy', copy));
+  intro.append(heading, element('p', 'atelier-copy', copy));
   const tray = element('div', 'atelier-tray');
   tray.setAttribute('role', 'group');
   tray.setAttribute('aria-label', 'Decorations');
